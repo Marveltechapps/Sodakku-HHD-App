@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "Selorg Scanner",
+    "slug": "hhd-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/SelorgScaner.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "updates": {
+      "enabled": false,
+      "checkAutomatically": "NEVER"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "UIViewControllerBasedStatusBarAppearance": true
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/SelorgScaner.png",
+        "backgroundColor": "#ffffff"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false,
+      "usesCleartextTraffic": true,
+      "package": "com.giridharan.dev.hhdapp"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "apiUrl": "https://api.selorg.com/api/v1/hhd"
+    },
+    "plugins": [
+      "./plugins/withIosUIViewControllerBasedStatusBar.js"
+    ]
+  }
+}
