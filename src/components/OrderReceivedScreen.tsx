@@ -18,7 +18,6 @@ import { orderService, Order } from '../services/order.service';
 import { statisticsService } from '../services/statistics.service';
 import { websocketService } from '../services/websocket.service';
 import { useAuth } from '../contexts/AuthContext';
-import { useHeartbeat } from '../hooks/useHeartbeat';
 import { authService, UserProfileResponse } from '../services/auth.service';
 import {
   colors,
@@ -40,8 +39,7 @@ export default function OrderReceivedScreen({
   onNavigate,
 }: OrderReceivedScreenProps) {
   const batteryLevel = useBatteryLevel();
-  const { isAuthenticated, user } = useAuth();
-  useHeartbeat(!!isAuthenticated);
+  const { user, isAuthenticated } = useAuth();
   const [currentTime, setCurrentTime] = useState('');
   const [todayCompletedCount, setTodayCompletedCount] = useState(0);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);

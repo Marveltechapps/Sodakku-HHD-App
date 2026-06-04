@@ -8,6 +8,62 @@ import { API_ENDPOINTS } from '../config/api';
 import { storage } from '../utils/storage';
 
 const USER_STORAGE_KEY = '@hhd_app_user';
+const PICKER_PROFILE_STORAGE_KEY = '@hhd_app_picker_profile';
+
+export interface HhdDarkStoreLocation {
+  id: string;
+  name: string;
+  type?: string;
+  address?: string;
+  city?: string | null;
+  state?: string | null;
+}
+
+export interface HhdAssignedDevice {
+  assigned: boolean;
+  deviceId: string | null;
+  serial?: string | null;
+  status?: string | null;
+  statusLabel?: string;
+  assignedAt?: string | null;
+  hhdActive?: boolean;
+  hsdDeviceOnline?: boolean;
+  inUseOnHhd?: boolean;
+}
+
+export interface HhdPickerDetails {
+  id: string;
+  name: string | null;
+  phone: string | null;
+  email?: string | null;
+  employeeId?: string | null;
+  photoUri?: string | null;
+  status?: string | null;
+  locationType?: string | null;
+  currentLocationId?: string | null;
+  locationName?: string | null;
+  darkStoreLocation?: HhdDarkStoreLocation | null;
+  role?: string | null;
+  department?: string | null;
+  shiftType?: string | null;
+  joiningDate?: string | null;
+  joinedAt?: string | null;
+}
+
+export interface HhdPickerProfile {
+  linked: boolean;
+  ambiguous?: boolean;
+  profileComplete?: boolean;
+  message?: string | null;
+  picker: HhdPickerDetails | null;
+  device: HhdAssignedDevice;
+  loginStatus: {
+    isLoggedIn: boolean;
+    hhdActive?: boolean;
+    lastLoginAt?: string | null;
+    lastSeenAt?: string | null;
+  };
+}
 
 export interface SendOTPRequest {
   mobile: string;
@@ -16,6 +72,8 @@ export interface SendOTPRequest {
 export interface SendOTPResponse {
   mobile: string;
   otp?: string; // Only in development
+  /** True when a PickerUser exists for this phone (profile can auto-populate after verify). */
+  pickerRegistered?: boolean;
 }
 
 export interface VerifyOTPRequest {
@@ -29,12 +87,17 @@ export interface User {
   name?: string;
   email?: string;
   warehouse?: string;
+  department?: string;
   role: string;
+  pickerId?: string | null;
+  employeeId?: string | null;
+  photoUri?: string | null;
 }
 
 export interface VerifyOTPResponse {
   token: string;
   user: User;
+  pickerProfile?: HhdPickerProfile;
 }
 
 export interface GetMeResponse extends User {
@@ -43,10 +106,19 @@ export interface GetMeResponse extends User {
   lastLogin?: string;
   createdAt: string;
   updatedAt: string;
+  pickerProfile?: HhdPickerProfile;
+  pickerId?: string | null;
+  employeeId?: string | null;
+  photoUri?: string | null;
+  darkStoreLocation?: HhdDarkStoreLocation | null;
+  assignedDevice?: HhdAssignedDevice;
+  loginStatus?: HhdPickerProfile['loginStatus'];
+  pickerStatus?: string | null;
 }
 
 export interface UserProfileResponse extends GetMeResponse {
   _id?: string;
+  pickerProfile?: HhdPickerProfile;
 }
 
 class AuthService {
@@ -57,7 +129,11 @@ class AuthService {
       name: user.name,
       email: user.email,
       warehouse: user.warehouse,
+      department: user.department,
       role: user.role || '',
+      pickerId: user.pickerId ?? null,
+      employeeId: user.employeeId ?? null,
+      photoUri: user.photoUri ?? null,
     };
   }
 
@@ -65,10 +141,30 @@ class AuthService {
     await storage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
   }
 
+  private async storePickerProfile(profile: HhdPickerProfile | null | undefined): Promise<void> {
+    if (!profile) {
+      await storage.removeItem(PICKER_PROFILE_STORAGE_KEY);
+      return;
+    }
+    await storage.setItem(PICKER_PROFILE_STORAGE_KEY, JSON.stringify(profile));
+  }
+
+  async getStoredPickerProfile(): Promise<HhdPickerProfile | null> {
+    try {
+      const raw = await storage.getItem(PICKER_PROFILE_STORAGE_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw) as HhdPickerProfile;
+    } catch {
+      await storage.removeItem(PICKER_PROFILE_STORAGE_KEY);
+      return null;
+    }
+  }
+
   async clearSession(): Promise<void> {
     await Promise.all([
       apiService.removeToken(),
       storage.removeItem(USER_STORAGE_KEY),
+      storage.removeItem(PICKER_PROFILE_STORAGE_KEY),
     ]);
   }
 
@@ -120,6 +216,7 @@ class AuthService {
       const result: SendOTPResponse = {
         mobile: otpData?.mobile || mobile,
         otp: otpData?.otp, // OTP only in development mode or for test numbers
+        pickerRegistered: otpData?.pickerRegistered,
       };
 
       console.log('[Auth Service] Returning OTP response:', result);
@@ -183,9 +280,14 @@ class AuthService {
       throw new Error(response.message || 'Invalid OTP');
     }
 
-    // Store token
+    // Store token and linked picker profile from login
     await apiService.setToken(response.data.token);
     await this.storeUser(this.mapUser(response.data.user));
+    if (response.data.pickerProfile) {
+      await this.storePickerProfile(response.data.pickerProfile);
+    } else {
+      await this.storePickerProfile(null);
+    }
 
     return response.data;
   }
@@ -200,7 +302,11 @@ class AuthService {
       throw new Error(response.message || 'Failed to get user');
     }
 
-    await this.storeUser(this.mapUser(response.data));
+    const mapped = this.mapUser(response.data);
+    await this.storeUser(mapped);
+    if (response.data.pickerProfile) {
+      await this.storePickerProfile(response.data.pickerProfile);
+    }
     return response.data;
   }
 
@@ -223,13 +329,18 @@ class AuthService {
    * Get user profile (full profile data)
    */
   async getProfile(): Promise<UserProfileResponse> {
-    const response = await apiService.get<UserProfileResponse>(API_ENDPOINTS.USERS.PROFILE);
+    const response = await apiService.get<UserProfileResponse>(
+      `${API_ENDPOINTS.USERS.PROFILE}?sync=1&_t=${Date.now()}`
+    );
 
     if (!response.success || !response.data) {
       throw new Error(response.message || 'Failed to get user profile');
     }
 
     await this.storeUser(this.mapUser(response.data));
+    if (response.data.pickerProfile) {
+      await this.storePickerProfile(response.data.pickerProfile);
+    }
     return response.data;
   }
 

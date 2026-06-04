@@ -15,7 +15,6 @@ import SignalIcon from './icons/SignalIcon';
 import { useBatteryLevel } from '../hooks/useBatteryLevel';
 import { statisticsService } from '../services/statistics.service';
 import { useAuth } from '../contexts/AuthContext';
-import { useHeartbeat } from '../hooks/useHeartbeat';
 import { authService, UserProfileResponse } from '../services/auth.service';
 import {
   colors,
@@ -36,8 +35,7 @@ export default function HomeScreen({ onNavigate, onOrderReceived }: HomeScreenPr
   const [todayCompletedCount, setTodayCompletedCount] = useState(0);
   const [profileData, setProfileData] = useState<UserProfileResponse | null>(null);
   const batteryLevel = useBatteryLevel();
-  const { isAuthenticated, user } = useAuth();
-  useHeartbeat(!!isAuthenticated);
+  const { user, isAuthenticated } = useAuth();
 
   useEffect(() => {
     // Auto-navigate to order received screen after 5 seconds

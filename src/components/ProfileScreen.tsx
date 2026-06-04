@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,11 +11,12 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from 'react-native';
 import Header from './Header';
 import { useBatteryLevel } from '../hooks/useBatteryLevel';
 import { useAuth } from '../contexts/AuthContext';
-import { authService, UserProfileResponse } from '../services/auth.service';
+import { authService, UserProfileResponse, HhdPickerProfile } from '../services/auth.service';
 import HomeIcon from './icons/HomeIcon';
 import TasksIcon from './icons/TasksIcon';
 import ProfileIcon from './icons/ProfileIcon';
@@ -39,19 +40,25 @@ import {
 interface ProfileScreenProps {
   onNavigate?: (screen: 'home' | 'tasks' | 'profile') => void;
   onSignOut?: () => void;
+  /** True when this screen is the active route (refreshes picker profile from API). */
+  screenActive?: boolean;
 }
 
 export default function ProfileScreen({
   onNavigate,
   onSignOut,
+  screenActive = true,
 }: ProfileScreenProps) {
   const batteryLevel = useBatteryLevel();
-  const { user } = useAuth();
+  const { user, pickerProfile: contextPickerProfile } = useAuth();
   const [currentTime, setCurrentTime] = useState('');
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [profileData, setProfileData] = useState<UserProfileResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [pickerProfile, setPickerProfile] = useState<HhdPickerProfile | null>(contextPickerProfile);
+  const [loading, setLoading] = useState(!contextPickerProfile?.linked);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
 
   // Edit Modal State
   const [showEditModal, setShowEditModal] = useState(false);
@@ -63,32 +70,75 @@ export default function ProfileScreen({
     warehouse: '',
   });
 
-  // Fetch user profile data
-  const fetchProfile = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const profile = await authService.getProfile();
-      setProfileData(profile);
-      // Initialize form with current data
-      setEditForm({
-        mobile: profile.mobile || '',
-        email: profile.email || '',
-        warehouse: profile.warehouse || '',
-      });
-    } catch (err: any) {
-      console.error('[ProfileScreen] Error fetching profile:', err);
-      setError(err.message || 'Failed to load profile');
-    } finally {
+  const applyProfileToForm = useCallback((profile: UserProfileResponse) => {
+    setEditForm({
+      mobile: profile.mobile || profile.pickerProfile?.picker?.phone || '',
+      email: profile.email || profile.pickerProfile?.picker?.email || '',
+      warehouse:
+        profile.warehouse ||
+        profile.pickerProfile?.picker?.locationName ||
+        profile.pickerProfile?.picker?.darkStoreLocation?.name ||
+        '',
+    });
+  }, []);
+
+  // Fetch user profile data (picker details resolved by phone on backend)
+  const fetchProfile = useCallback(
+    async (options?: { silent?: boolean }) => {
+      const silent = options?.silent === true;
+      const hasCachedPicker = !!(contextPickerProfile?.linked || pickerProfile?.linked);
+
+      try {
+        if (!silent) {
+          setLoading(!hasCachedPicker);
+        } else {
+          setRefreshing(true);
+        }
+        setError(null);
+        setAvatarLoadFailed(false);
+
+        const profile = await authService.getProfile();
+        setProfileData(profile);
+        setPickerProfile(profile.pickerProfile ?? null);
+        applyProfileToForm(profile);
+      } catch (err: any) {
+        console.error('[ProfileScreen] Error fetching profile:', err);
+        const message =
+          err?.message?.includes('connect') || err?.status === 0
+            ? 'Unable to reach the server. Check your network and try again.'
+            : err.message || 'Failed to load profile';
+        if (!hasCachedPicker) {
+          setError(message);
+        }
+        if (contextPickerProfile) {
+          setPickerProfile(contextPickerProfile);
+        }
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [applyProfileToForm, contextPickerProfile, pickerProfile?.linked]
+  );
+
+  useEffect(() => {
+    if (contextPickerProfile) {
+      setPickerProfile(contextPickerProfile);
       setLoading(false);
     }
-  };
+  }, [contextPickerProfile]);
 
   useEffect(() => {
     if (user) {
-      fetchProfile();
+      void fetchProfile({ silent: !!contextPickerProfile?.linked });
     }
   }, [user]);
+
+  useEffect(() => {
+    if (screenActive && user) {
+      void fetchProfile({ silent: true });
+    }
+  }, [screenActive, user, fetchProfile]);
 
   const handleUpdateContact = async () => {
     // Validation
@@ -178,17 +228,53 @@ export default function ProfileScreen({
     }
   };
 
-  // Get display values from profile data
-  const displayName = profileData?.name || user?.name || 'User';
-  const workerId = profileData?.mobile || user?.mobile || 'N/A';
-  const phoneNumber = formatMobileNumber(profileData?.mobile || user?.mobile);
-  const email = profileData?.email || 'N/A';
-  const warehouse = profileData?.warehouse || 'N/A';
-  const department = profileData?.department || 'Warehouse / Darkstore Operations';
-  const role = profileData?.role || user?.role || 'Picker';
-  const shift = 'N/A'; // Shift not in User model
-  const joinDate = formatDate(profileData?.createdAt);
+  const linkedPicker = pickerProfile?.picker;
+  const assignedDevice = pickerProfile?.device ?? profileData?.assignedDevice;
+  const loginStatus = pickerProfile?.loginStatus ?? profileData?.loginStatus;
+
+  const displayName =
+    linkedPicker?.name || profileData?.name || user?.name || 'User';
+  const pickerId =
+    linkedPicker?.id || profileData?.pickerId || user?.pickerId || 'N/A';
+  const employeeId =
+    linkedPicker?.employeeId || profileData?.employeeId || user?.employeeId || 'N/A';
+  const phoneNumber = formatMobileNumber(
+    linkedPicker?.phone || profileData?.mobile || user?.mobile
+  );
+  const email = linkedPicker?.email || profileData?.email || 'N/A';
+  const warehouse =
+    linkedPicker?.locationName ||
+    linkedPicker?.darkStoreLocation?.name ||
+    profileData?.warehouse ||
+    'N/A';
+  const darkStoreAddress = linkedPicker?.darkStoreLocation?.address
+    ? [
+        linkedPicker.darkStoreLocation.address,
+        linkedPicker.darkStoreLocation.city,
+        linkedPicker.darkStoreLocation.state,
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : null;
+  const department =
+    linkedPicker?.department ||
+    profileData?.department ||
+    'Warehouse / Darkstore Operations';
+  const role = linkedPicker?.role || profileData?.role || user?.role || 'Picker';
+  const shift = linkedPicker?.shiftType || 'N/A';
+  const joinDate = formatDate(
+    linkedPicker?.joiningDate || linkedPicker?.joinedAt || profileData?.createdAt
+  );
   const isActive = profileData?.isActive ?? true;
+  const photoUri = linkedPicker?.photoUri || profileData?.photoUri || user?.photoUri;
+  const deviceStatusLabel = assignedDevice?.statusLabel || (assignedDevice?.assigned ? 'Assigned' : 'No Assigned Device');
+  const loginStatusLabel = loginStatus?.hhdActive
+    ? 'Logged In · Active'
+    : loginStatus?.isLoggedIn
+      ? 'Logged In'
+      : 'Not Logged In';
+  const pickerLinked = pickerProfile?.linked ?? !!linkedPicker;
+  const profileWarning = pickerProfile?.message || (!pickerLinked ? 'No picker account is linked to this phone number.' : null);
 
   return (
     <View style={styles.container}>
@@ -199,37 +285,88 @@ export default function ProfileScreen({
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {loading ? (
+        {loading && !pickerLinked ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={colors.primary} />
             <Text style={styles.loadingText}>Loading profile...</Text>
           </View>
-        ) : error ? (
+        ) : error && !pickerLinked ? (
           <View style={styles.errorContainer}>
             <Text style={styles.errorText}>{error}</Text>
+            <TouchableOpacity style={styles.retryButton} onPress={fetchProfile}>
+              <Text style={styles.retryButtonText}>Retry</Text>
+            </TouchableOpacity>
           </View>
         ) : (
           <>
+        {refreshing ? (
+          <View style={styles.refreshRow}>
+            <ActivityIndicator size="small" color={colors.primary} />
+            <Text style={styles.refreshText}>Refreshing profile…</Text>
+          </View>
+        ) : null}
+        {profileWarning ? (
+          <View style={styles.warningBanner}>
+            <Text style={styles.warningText}>{profileWarning}</Text>
+          </View>
+        ) : null}
+
         {/* Profile Card */}
         <View style={styles.profileCard}>
           {/* Profile Avatar */}
           <View style={styles.avatarContainer}>
             <View style={styles.avatarCircle}>
-              <ProfileIcon width={42} height={42} color={colors.white} />
+              {photoUri && !avatarLoadFailed ? (
+                <Image
+                  source={{ uri: photoUri }}
+                  style={styles.avatarImage}
+                  onError={() => setAvatarLoadFailed(true)}
+                />
+              ) : (
+                <ProfileIcon width={42} height={42} color={colors.white} />
+              )}
             </View>
           </View>
 
           {/* Name */}
           <Text style={styles.name}>{displayName.toUpperCase()}</Text>
 
-          {/* Worker ID */}
-          <Text style={styles.workerId}>Worker ID: {workerId}</Text>
+          {/* Picker ID */}
+          <Text style={styles.workerId}>Picker ID: {pickerId}</Text>
+          {employeeId !== 'N/A' ? (
+            <Text style={styles.workerIdSecondary}>Employee ID: {employeeId}</Text>
+          ) : null}
 
           {/* Status Badge */}
           <View style={styles.statusBadge}>
             <Text style={styles.statusText}>
               {isActive ? 'ACTIVE WORKER' : 'INACTIVE WORKER'}
             </Text>
+          </View>
+        </View>
+
+        {/* Picker & Device Summary */}
+        <View style={styles.infoCard}>
+          <Text style={styles.sectionTitle}>Picker & Device</Text>
+          <View style={styles.employmentContent}>
+            <View style={styles.employmentRow}>
+              <Text style={styles.employmentLabel}>Login Status</Text>
+              <Text style={styles.employmentValue}>{loginStatusLabel}</Text>
+            </View>
+            <View style={styles.employmentRow}>
+              <Text style={styles.employmentLabel}>Assigned Device</Text>
+              <Text style={styles.employmentValue}>
+                {assignedDevice?.deviceId
+                  ? `${assignedDevice.deviceId} · ${deviceStatusLabel}`
+                  : deviceStatusLabel}
+              </Text>
+            </View>
+            {linkedPicker?.status ? (
+              <View style={styles.employmentRow}>
+                <Text style={styles.employmentLabel}>Picker Status</Text>
+                <Text style={styles.employmentValue}>{linkedPicker.status}</Text>
+              </View>
+            ) : null}
           </View>
         </View>
 
@@ -271,6 +408,9 @@ export default function ProfileScreen({
               <View style={styles.infoTextContainer}>
                 <Text style={styles.infoLabel}>Warehouse / Darkstore</Text>
                 <Text style={styles.infoValue}>{warehouse}</Text>
+                {darkStoreAddress ? (
+                  <Text style={styles.infoSubValue}>{darkStoreAddress}</Text>
+                ) : null}
               </View>
             </View>
           </View>
@@ -496,7 +636,64 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 24,
     textAlign: 'center',
+    marginBottom: spacing.xs,
+  },
+  workerIdSecondary: {
+    ...typography.b2,
+    fontWeight: '400',
+    color: colors.text.secondary,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
     marginBottom: spacing.m,
+  },
+  avatarImage: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+  },
+  warningBanner: {
+    backgroundColor: colorWithOpacity.error(0.08),
+    borderWidth: 1,
+    borderColor: colorWithOpacity.error(0.25),
+    borderRadius: radius.small,
+    padding: spacing.m,
+    marginBottom: spacing.m,
+  },
+  warningText: {
+    ...typography.b2,
+    color: colors.priority.high,
+    textAlign: 'center',
+  },
+  refreshRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.s,
+    marginBottom: spacing.m,
+  },
+  refreshText: {
+    ...typography.c2,
+    color: colors.text.secondary,
+  },
+  infoSubValue: {
+    ...typography.b2,
+    fontWeight: '400',
+    color: colors.text.secondary,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  retryButton: {
+    marginTop: spacing.m,
+    paddingHorizontal: spacing.l,
+    paddingVertical: spacing.s,
+    backgroundColor: colors.primary,
+    borderRadius: radius.small,
+  },
+  retryButtonText: {
+    ...typography.b1,
+    color: colors.white,
+    fontWeight: '700',
   },
   statusBadge: {
     backgroundColor: colorWithOpacity.success(0.1),

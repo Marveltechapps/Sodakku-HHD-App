@@ -100,6 +100,14 @@ export default function LoginScreen({ onSendOTP }: LoginScreenProps) {
       }
 
       const response = await sendOTP(cleaned);
+
+      if (response.pickerRegistered === false) {
+        Alert.alert(
+          'Phone not registered',
+          'This mobile number is not linked to a picker account in Selorg. You can still verify OTP, but profile details may be limited until your account is registered.',
+          [{ text: 'Continue' }]
+        );
+      }
       
       console.log('[Login Screen] Send OTP Response:', response);
       

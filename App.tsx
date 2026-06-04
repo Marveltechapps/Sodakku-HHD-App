@@ -312,7 +312,11 @@ function AppContent() {
         return <TasksScreen onNavigate={handleNavigate} />;
       case 'profile':
         return (
-          <ProfileScreen onNavigate={handleNavigate} onSignOut={handleSignOut} />
+          <ProfileScreen
+            onNavigate={handleNavigate}
+            onSignOut={handleSignOut}
+            screenActive={currentScreen === 'profile'}
+          />
         );
       case 'orderReceived':
         return (
