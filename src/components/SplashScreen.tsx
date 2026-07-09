@@ -40,7 +40,7 @@ export default function SplashScreen() {
 
   return (
     <LinearGradient
-      colors={['#6B46C1', '#6B46C1', '#5A3BA0']}
+      colors={['#A12702', '#A12702', '#6F1C01']}
       locations={[0, 0.5, 1]}
       style={styles.container}
     >

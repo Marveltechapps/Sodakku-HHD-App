@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 export default function OrderDetailsIcon({
   width = 21,
   height = 21,
-  color = '#6B46C1',
+  color = '#A12702',
 }: {
   width?: number;
   height?: number;

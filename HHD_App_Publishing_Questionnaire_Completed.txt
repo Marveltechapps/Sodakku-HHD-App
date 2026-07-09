@@ -1,0 +1,478 @@
+# Picker App Publishing Questionnaire
+
+**Project Name:** Sodakku Scanner (HHD App / Selorg Scanner)
+
+**Date:** July 7, 2026
+
+**Prepared By:** Automated analysis of HHD-App-v2 codebase
+
+---
+
+# 1. App Information
+
+**1.1 App Name:**
+Sodakku Scanner
+(Also referenced in codebase as "Selorg Scanner" — npm package name: selorg-scanner; splash screen displays "QuickPick" / "Smart Picking System")
+
+---
+
+**1.2 Package Name / Bundle Identifier:**
+Android: com.giridharan.dev.hhdapp
+iOS: Not explicitly configured in app.json — must be set before App Store submission (recommended: align with Android, e.g. com.giridharan.dev.hhdapp or com.selorg.hhdapp)
+
+---
+
+**1.3 Current Version (e.g., 1.0.0):**
+1.0.0
+
+---
+
+**1.4 Build Number / Version Code:**
+Not explicitly configured in app.json or eas.json.
+Expo/EAS will default to build number 1 for the first store build unless android.versionCode / ios.buildNumber is added.
+Recommended: Set explicitly before store submission (e.g., versionCode: 1, iOS buildNumber: 1).
+
+---
+
+**1.5 App Category:**
+Business / Productivity
+(Handheld device app for warehouse and dark-store order picking and fulfillment)
+
+---
+
+**1.6 Primary Language:**
+English (en)
+
+---
+
+**1.7 Secondary Language(s) (if any):**
+None
+(All UI strings are hardcoded in English; no i18n/locale files detected)
+
+---
+
+---
+
+# 2. About the App
+
+**2.1 What is the purpose of the app?**
+Sodakku Scanner (HHD App) is an internal workforce mobile application designed to run on Handheld Devices (HHD) used by Selorg fulfillment pickers. It enables authorized warehouse and dark-store staff to log in, receive assigned orders in real time, scan bags and product barcodes/QR codes, pick items through a guided pick session, capture photo verification of packed bags, scan rack QR codes for rider handoff, and complete orders. The app also provides task statistics, performance metrics, and profile management linked to the picker workforce system. It is the operational picking interface complementing the Picker Pro companion app.
+
+---
+
+**2.2 Who will use this app?**
+☑ Dark Store Staff
+☑ Warehouse Staff
+☐ Store Managers
+☐ Delivery Staff
+☐ Other: ______________________________
+
+---
+
+**2.3 Is the app publicly available?**
+☐ Yes
+☑ No (Internal/Private Distribution)
+The app is designed for authorized Selorg picker employees using assigned HHD devices. EAS build profiles use "internal" distribution for development/preview. Distribution is intended for workforce use, not the general public.
+
+---
+
+# 3. App Description
+
+**3.1 Short Description (Maximum 80 characters)**
+HHD picking app: scan bags, pick orders, verify & hand off to riders.
+
+---
+
+**3.2 Full Description**
+Sodakku Scanner is the official Handheld Device (HHD) application for Selorg warehouse and dark-store pickers. Staff use the app on assigned scanning devices to execute end-to-end order fulfillment workflows.
+
+Key capabilities include:
+- Mobile OTP login linked to picker workforce accounts
+- Real-time order assignment via WebSocket (Socket.IO)
+- View pending and assigned orders with zone and target-time details
+- Bag QR/barcode scanning to start a pick session
+- Order overview with item lists grouped by category (Fresh, Snacks, Grocery, Care)
+- Active pick session with barcode scanning for individual items
+- Item not-found reporting with substitute product suggestions
+- Pause, cancel, and order-detail options during picking
+- Order completion summary and photo capture inside bag for packing verification
+- Rack QR scan for rider assignment and handoff
+- Pick-time performance tracking against SLA targets
+- Task statistics (orders completed, accuracy, SLA compliance, efficiency)
+- User profile with linked picker details, warehouse/dark-store location, and device assignment
+- Offline queue for scans, photos, and API writes — synced when connectivity returns
+- Device readiness checks (scanner, camera, network, battery) on first launch
+
+App flow: Splash → Device Ready → Terms & Conditions → Login (mobile) → OTP → Home → Order Received → Bag Scan → Order Overview → Active Pick Session → Order Completion → Photo Inside Bag → Scan Rack QR → Order Complete.
+
+---
+
+---
+
+---
+
+---
+
+---
+
+# 4. Core Features
+
+Please select all features included in the application.
+
+☑ Staff Login
+☑ View Assigned Orders
+☑ Pick Products
+☑ Pack Orders
+(Packing verification via bag scan, photo inside bag, and rack handoff workflow)
+☑ Barcode Scanner
+☑ QR Code Scanner
+☐ Search Products
+(Substitute product lookup when item is not found — not a general product search)
+☑ Order Status Updates
+☐ Inventory Checking
+☐ Notifications
+(No push notification SDK; real-time in-app order updates via WebSocket)
+☑ Offline Support
+☑ Camera Access
+☐ Location Access
+(Warehouse/dark-store location shown from profile data; no GPS/location permission SDK)
+☐ Other: Task statistics & performance metrics, HHD device assignment display, heartbeat for picker availability, manual bag code entry, order pause/cancel/report issue
+
+---
+
+# 5. User Authentication
+
+How do users log in?
+
+☑ Mobile Number + OTP
+☐ Email + Password
+☐ Employee ID
+☐ Google Sign-In
+☐ Microsoft Login
+☐ Other: ______________________________
+
+---
+
+# 6. Permissions Used
+
+Select all permissions required by the application.
+
+☑ Camera
+(expo-camera — bag QR scan, item barcode scan, rack QR scan, photo inside bag)
+☑ Internet
+(API calls, WebSocket real-time updates)
+☐ Notifications
+(No expo-notifications or FCM/APNs integration detected)
+☑ Storage
+(@react-native-async-storage/async-storage — auth tokens, user profile, offline queue)
+☐ Location
+☐ Bluetooth
+☐ Microphone
+☐ None
+☐ Other: Network state (expo-network for connectivity detection), Battery level (expo-battery for status display)
+
+---
+
+# 7. Data Collection
+
+Does the application collect any of the following?
+
+☑ Name
+☑ Email Address
+☑ Phone Number
+☑ Employee ID
+☑ Device Information
+(Battery level, network status, assigned HHD device ID/serial)
+☐ Location
+(Warehouse/dark-store name from profile — not GPS coordinates)
+☐ Usage Analytics
+(No third-party analytics SDK detected)
+☐ Crash Reports
+(No Sentry/Crashlytics or similar SDK detected)
+☑ Photos
+(Bag interior photo uploaded to backend)
+☑ Camera Images
+☐ Other: Pick performance statistics, order scan timestamps, item scan records
+
+---
+
+# 8. Data Usage
+
+Collected data is used for:
+
+☑ Employee Authentication
+☑ Order Processing
+☑ Product Picking
+☑ Packing Verification
+☐ Notifications
+(In-app real-time updates via WebSocket only — no push notifications)
+☐ Analytics
+(Task statistics displayed in-app; no third-party analytics)
+☑ Security
+(JWT token-based API auth, secure session storage)
+☐ Customer Support
+☐ Other: Picker availability heartbeat (lastSeenAt for auto-assignment), operational reporting
+
+---
+
+# 9. Data Sharing
+
+**9.1 Is user data shared with third parties?**
+☐ Yes
+☑ No
+
+**9.2 If Yes, please specify:**
+N/A — Data is transmitted to Selorg's own backend API (api.selorg.com). No third-party analytics, advertising, or data broker SDKs detected in the app.
+
+---
+
+---
+
+---
+
+# 10. Privacy Policy
+
+**Privacy Policy URL**
+Not configured in the HHD app codebase.
+The app includes an in-app Terms & Conditions screen (warehouse safety, order accuracy, HHD device return) but no dedicated Privacy Policy screen or URL.
+Recommended: Publish a workforce privacy policy URL (e.g., https://selorg.com/privacy or organization-provided URL) and link it in the app before store submission.
+
+---
+
+---
+
+# 11. Target Audience
+
+Who is the intended audience?
+☑ Employees (18+)
+☐ Adults
+☑ Business Users
+☐ General Public
+
+**Does the app target children under 13 years of age?**
+☐ Yes
+☑ No
+
+---
+
+# 12. Advertisements
+
+Does the application display advertisements?
+☐ Yes
+☑ No
+
+---
+
+# 13. Content Rating
+
+Does the application contain any of the following?
+
+☐ Violence
+☐ Gambling
+☐ Alcohol
+☐ Tobacco
+☐ Drugs
+☐ Sexual Content
+☐ User Generated Content
+☑ None of the Above
+
+---
+
+# 14. Screenshots Required
+
+Please provide the following screenshots:
+
+☑ Login Screen
+(LoginScreen.tsx — mobile number entry)
+☑ Dashboard
+(HomeScreen.tsx — order received hub with navigation)
+☑ Order List
+(OrderReceivedScreen.tsx — pending orders list with WebSocket updates)
+☑ Pick Order Screen
+(ActivePickSessionScreen.tsx — item picking with barcode scanner)
+☑ Packing Screen
+(PhotoInsideBagScreen.tsx — bag photo verification; BagScanScreen.tsx — bag QR scan)
+☑ Barcode Scanner
+(BagScanScreen.tsx, ActivePickSessionScreen.tsx, ScanRackQRScreen.tsx)
+☑ Completed Order Screen
+(OrderCompleteScreen.tsx — pick time, rack location, SLA summary)
+
+Note: Screenshots are not included in the repository — capture from a device or emulator before submission.
+
+---
+
+# 15. App Assets
+
+Please provide the following assets:
+
+☑ App Icon (512 × 512 - Android)
+(assets/SelorgScaner.png — also used as adaptive icon foreground; assets/icon.png and assets/adaptive-icon.png also present — verify exact store dimensions before upload)
+☐ App Icon (1024 × 1024 - iOS)
+(Use SelorgScaner.png resized to 1024×1024 — not a separate file in repo)
+☑ Splash Screen
+(assets/splash-icon.png configured in app.json; animated SplashScreen component with QuickPick branding)
+☐ Feature Graphic (1024 × 500)
+(Not in repository — create for Play Store listing)
+☐ Promotional Video (Optional)
+
+---
+
+# 16. Backend Information
+
+**Backend API URL**
+https://api.selorg.com/api/v1/hhd
+
+**Production Server**
+https://api.selorg.com
+(WebSocket: https://api.selorg.com with path /hhd-socket.io)
+Backend: selorg-dashboard-backend-v1.1 (unified Selorg backend with HHD, Picker, and Customer APIs)
+
+Local development fallback: http://localhost:3333/api/v1/hhd (port 3333 per api.ts)
+
+---
+
+---
+
+# 17. Test Account (For App Review)
+
+**Username / Employee ID**
+Not configured in the codebase.
+Provide a test picker account with:
+- Registered Indian mobile number (10 digits, starting with 6–9) linked to a PickerUser in the Selorg backend
+- ACTIVE picker status
+- Assigned HHD device (optional but recommended for full flow)
+- At least one pending assignorder in the system for picking demo
+
+**Password / OTP Process**
+OTP-based authentication (no password).
+1. Open app → accept Terms & Conditions
+2. Enter registered mobile number on Login screen
+3. Tap "SEND OTP"
+4. Enter OTP received via SMS (or shown in API response when otpDevMode is enabled on backend)
+5. Proceed to Home → Order Received to view and pick orders
+
+In development mode (otpDevMode on backend), the send-OTP API may return the OTP inline in the response; the app displays it in an alert when __DEV__ is true.
+
+**Special Instructions for the Review Team**
+1. This is an employee-only HHD workforce app; a pre-provisioned picker account on production/staging backend is required.
+2. Full picking flow requires: camera permission granted, network connectivity, and at least one assigned order in "pending" status.
+3. To demo picking: select an order → scan bag QR → review order overview → start picking → scan item barcodes → complete → capture bag photo → scan rack QR → view completion summary.
+4. Manual bag code entry is available if QR scan is unavailable (ManualEntryModal).
+5. Offline mode: scans and photos are queued locally and sync when back online (pending sync banner shown).
+6. The app sends periodic heartbeats (every 30s) on Home/Order Received screens to mark the picker as available for auto-assignment.
+7. Branding note: app.json name is "Sodakku Scanner" but splash screen shows "QuickPick" — confirm final store listing name with stakeholders.
+
+---
+
+---
+
+---
+
+# 18. Google Play Store Requirements
+
+**Google Play Developer Account Email**
+Not specified in codebase — to be provided by the organization.
+
+**App Signing Enabled**
+☑ Yes
+☐ No
+EAS production profile is configured for Android builds. Use EAS Build with Play App Signing for store submission.
+
+**Android App Bundle (.aab)**
+Build command: eas build --profile production --platform android
+(build-apk.sh scripts also available for APK/AAB builds via EAS)
+
+**Version Code**
+Not set in config — set before release (recommended: 1 for initial release).
+
+**Release Notes**
+Initial release of Sodakku Scanner v1.0.0 — Selorg HHD app for warehouse/dark-store order picking: OTP login, real-time orders, bag/item/rack scanning, photo verification, offline sync, and performance tracking.
+
+---
+
+---
+
+---
+
+# 19. Apple App Store Requirements
+
+**Apple Developer Account Email**
+Not specified in codebase — to be provided by the organization.
+
+**Bundle Identifier**
+Not configured in app.json — must be set (ios.bundleIdentifier) before iOS build/submit.
+Recommended: com.giridharan.dev.hhdapp (to match Android) or com.selorg.hhdapp.
+
+**Distribution Certificate Ready**
+☐ Yes
+☐ No
+Status unknown — not tracked in repository. Use EAS Build for iOS to manage credentials.
+
+**Provisioning Profile Ready**
+☐ Yes
+☐ No
+Status unknown — not tracked in repository.
+
+**iOS App Archive (.ipa)**
+Build via: eas build --profile production --platform ios
+(No iOS submit profile in eas.json — Android-focused build scripts present.)
+
+**Export Compliance Required**
+☑ Yes
+☐ No
+App uses HTTPS/TLS for API and WebSocket communication. Standard encryption export compliance declaration will likely be required on App Store Connect.
+
+Note: supportsTablet: true in app.json.
+
+---
+
+# 20. Final Release Checklist
+
+☑ App Name Confirmed — Sodakku Scanner (confirm vs QuickPick/Selorg Scanner branding)
+☑ Package Name Confirmed — com.giridharan.dev.hhdapp (Android)
+☑ Version Updated — 1.0.0
+☐ Build Number Updated — Not explicitly set; action required
+☐ Android App Bundle (.aab) Ready — Build via EAS production profile
+☐ iOS App Archive (.ipa) Ready — Build via EAS; iOS bundleIdentifier must be set first
+☑ App Icons Ready — SelorgScaner.png present (verify 512×512 and 1024×1024 dimensions)
+☑ Splash Screen Ready — splash-icon.png configured
+☐ Feature Graphic Ready — Not in repository
+☐ Screenshots Ready — To be captured from app screens
+☐ Privacy Policy Ready — Not in app; publish URL and link before submission
+☐ Test Account Ready — To be provisioned on backend with pending orders
+☐ Google Play Developer Account Ready — Organization to confirm
+☐ Apple Developer Account Ready — Organization to confirm
+☐ Release Build Tested on Real Devices
+☐ Ready for Store Submission
+
+---
+
+## Additional Notes
+
+1. Branding inconsistency: app.json name is "Sodakku Scanner", npm package is "selorg-scanner", splash screen shows "QuickPick" / "Smart Picking System" / "© 2026 QuickPick Technologies", and login references "Selorg". Align branding before public/store release.
+
+2. Expo slug: hhd-app. Android package: com.giridharan.dev.hhdapp. No iOS bundleIdentifier in app.json.
+
+3. Tech stack: React Native 0.81 + Expo 54, TypeScript 5.9, Socket.IO for real-time, expo-camera for scanning/photos.
+
+4. This HHD app is the picking interface on handheld devices. It complements the separate Picker Pro app (picker-app-v2) which handles picker onboarding, shifts, and workforce management.
+
+5. Offline support: offlineQueue.service.ts queues scanned items, not-found reports, photos, bag scans, and rack scans; syncs on reconnect with a pending-sync banner.
+
+6. No advertisements, no third-party analytics SDKs, and no push notification SDK detected.
+
+7. Android usesCleartextTraffic: true in app.json (for local dev HTTP). Ensure production builds use HTTPS only (production API is HTTPS).
+
+8. EAS profiles: development (internal + dev client), preview (internal), production. No eas.json submit section configured yet.
+
+9. Camera permissions are handled implicitly by expo-camera at runtime (no explicit useCameraPermissions hook in source — verify permission prompts on prebuild/native builds).
+
+10. Legal: in-app Terms & Conditions only (warehouse safety, order quality, HHD device return). Privacy policy URL should be added for store compliance.
+
+---
+
+---
+
+---
+
+---

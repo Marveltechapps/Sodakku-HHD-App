@@ -234,7 +234,7 @@ export default function DeviceReadyScreen({ onComplete }: DeviceReadyScreenProps
         <View style={styles.logoSection}>
           <View style={styles.logoContainer}>
             <LinearGradient
-              colors={['#6B46C1', '#6B46C1']}
+              colors={['#A12702', '#A12702']}
               style={styles.logoGradient}
             >
               <Logo width={56} height={56} />

@@ -1,7 +1,7 @@
 import React from 'react';
 import Svg, { Path } from 'react-native-svg';
 
-export default function HomeIcon({ width = 24.5, height = 24.5, color = '#6B46C1' }: { width?: number; height?: number; color?: string }) {
+export default function HomeIcon({ width = 24.5, height = 24.5, color = '#A12702' }: { width?: number; height?: number; color?: string }) {
   return (
     <Svg width={width} height={height} viewBox="0 0 25 25" fill="none">
       <Path

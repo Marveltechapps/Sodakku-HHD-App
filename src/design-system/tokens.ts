@@ -18,7 +18,8 @@ export const spacing = {
 } as const;
 
 export const colors = {
-  primary: '#6B46C1',
+  accent: '#F3E008',
+  primary: '#A12702',
   success: '#48BB78',
   error: '#EF4444',
   warning: '#F59E0B',
@@ -39,8 +40,8 @@ export const colors = {
   // Category colors
   category: {
     fresh: '#48BB78',
-    snacks: '#F59E0B',
-    grocery: '#6B46C1',
+    snacks: '#F3E008',
+    grocery: '#A12702',
     care: '#3B82F6',
   },
   // Priority colors
@@ -52,7 +53,8 @@ export const colors = {
 // Helper functions for colors with opacity
 export const colorWithOpacity = {
   success: (opacity: number) => `rgba(72, 187, 120, ${opacity})`,
-  primary: (opacity: number) => `rgba(107, 70, 193, ${opacity})`,
+  primary: (opacity: number) => `rgba(161, 39, 2, ${opacity})`,
+  accent: (opacity: number) => `rgba(243, 224, 8, ${opacity})`,
   error: (opacity: number) => `rgba(245, 101, 101, ${opacity})`,
   warning: (opacity: number) => `rgba(245, 158, 11, ${opacity})`,
   info: (opacity: number) => `rgba(59, 130, 246, ${opacity})`,
@@ -176,7 +178,7 @@ export const shadows = {
     elevation: 4,
   },
   button: {
-    shadowColor: 'rgba(107, 70, 193, 0.15)',
+    shadowColor: 'rgba(161, 39, 2, 0.15)',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 1,
     shadowRadius: 8,
